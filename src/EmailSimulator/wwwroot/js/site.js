@@ -1,6 +1,10 @@
 let selectedEmailId = null;
 let pollingInterval = null;
 
+// Most recently loaded emails and the current subject search filter.
+let allEmails = [];
+let searchQuery = '';
+
 // New-message notification tracking
 let emailSeenIds = new Set();
 let emailInitialized = false;
@@ -29,11 +33,18 @@ async function loadEmails() {
     try {
         const response = await fetch('/api/email/list');
         const emails = await response.json();
+        allEmails = emails;
         detectNewEmails(emails);
         renderEmailList(emails);
     } catch (error) {
-        console.error('Erro ao carregar emails:', error);
+        console.error('Error loading emails:', error);
     }
+}
+
+// Re-render the list from the last loaded emails when the search box changes.
+function onSearchInput(value) {
+    searchQuery = value;
+    renderEmailList(allEmails);
 }
 
 function renderEmailList(emails) {
@@ -42,20 +53,35 @@ function renderEmailList(emails) {
     if (!emails || emails.length === 0) {
         container.innerHTML = `
             <div class="p-4 text-gray-500 text-center text-sm">
-                Nenhum email ainda
+                No emails yet
             </div>
         `;
         return;
     }
 
-    container.innerHTML = emails.map(email => `
+    // Filter by subject only, case-insensitive.
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = query
+        ? emails.filter(email => (email.subject || '').toLowerCase().includes(query))
+        : emails;
+
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="p-4 text-gray-500 text-center text-sm">
+                No emails match your search
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = filtered.map(email => `
         <div class="email-item p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors ${selectedEmailId === email.id ? 'bg-emerald-50 border-l-4 border-l-emerald-600' : ''}"
              onclick="selectEmail('${email.id}')">
             <div class="flex justify-between items-baseline gap-2">
                 <div class="font-medium text-gray-800 text-sm truncate">${escapeHtml(email.from)}</div>
                 <div class="text-xs text-gray-400 whitespace-nowrap">${formatDateTime(email.receivedAt)}</div>
             </div>
-            <div class="text-sm text-gray-600 truncate">${escapeHtml(email.subject) || '(sem assunto)'}</div>
+            <div class="text-sm text-gray-600 truncate">${escapeHtml(email.subject) || '(no subject)'}</div>
         </div>
     `).join('');
 }
@@ -73,7 +99,7 @@ async function selectEmail(id) {
         const email = await response.json();
         renderEmail(email);
     } catch (error) {
-        console.error('Erro ao carregar email:', error);
+        console.error('Error loading email:', error);
     }
 }
 
@@ -87,9 +113,9 @@ function renderEmail(email) {
         ? `<div><span class="text-gray-500">Cc:</span> ${escapeHtml(email.cc)}</div>`
         : '';
     header.innerHTML = `
-        <div class="text-base font-semibold text-gray-800">${escapeHtml(email.subject) || '(sem assunto)'}</div>
-        <div><span class="text-gray-500">De:</span> ${escapeHtml(email.from)}</div>
-        <div><span class="text-gray-500">Para:</span> ${escapeHtml(email.to)}</div>
+        <div class="text-base font-semibold text-gray-800">${escapeHtml(email.subject) || '(no subject)'}</div>
+        <div><span class="text-gray-500">From:</span> ${escapeHtml(email.from)}</div>
+        <div><span class="text-gray-500">To:</span> ${escapeHtml(email.to)}</div>
         ${ccRow}
         <div class="text-xs text-gray-400">${formatDate(email.receivedAt)}</div>
     `;
@@ -98,22 +124,25 @@ function renderEmail(email) {
     // stay isolated from the simulator page.
     const frame = document.createElement('iframe');
     frame.className = 'w-full flex-1 border-0 bg-white';
-    frame.setAttribute('sandbox', '');
-    frame.srcdoc = email.bodyHtml;
+    // Allow popups so links can open in a new tab, and let them escape the sandbox
+    // so the opened tab is a normal (non-sandboxed) page.
+    frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+    // Inject a <base target="_blank"> so every link in the email opens in a new tab.
+    frame.srcdoc = `<base target="_blank">${email.bodyHtml}`;
 
     viewer.appendChild(header);
     viewer.appendChild(frame);
 }
 
 async function clearEmails() {
-    if (!confirm('Remover todos os emails?')) {
+    if (!confirm('Remove all emails?')) {
         return;
     }
 
     try {
         const response = await fetch('/api/email/clear', { method: 'DELETE' });
         if (!response.ok) {
-            alert('Erro ao limpar emails');
+            alert('Error clearing emails');
             return;
         }
 
@@ -125,14 +154,14 @@ async function clearEmails() {
         const viewer = document.getElementById('email-viewer');
         viewer.innerHTML = `
             <div class="flex items-center justify-center h-full text-gray-400">
-                <p>Selecione um email para ver o conteúdo</p>
+                <p>Select an email to view its content</p>
             </div>
         `;
 
         await loadEmails();
     } catch (error) {
-        console.error('Erro ao limpar emails:', error);
-        alert('Erro ao limpar emails');
+        console.error('Error clearing emails:', error);
+        alert('Error clearing emails');
     }
 }
 
@@ -188,7 +217,7 @@ function playNotification() {
             osc.stop(start + 0.16);
         });
     } catch (error) {
-        console.error('Erro ao tocar som:', error);
+        console.error('Error playing sound:', error);
     }
 }
 
@@ -196,20 +225,20 @@ function playNotification() {
 // Resizable panels (persisted to localStorage)
 // ---------------------------------------------------------------------------
 
-const ROW_KEY = 'emailsim.emailListPx';
+const COL_KEY = 'emailsim.emailListPx';
 
 function initResizer() {
-    const emailList = document.getElementById('email-list');
-    const rowGutter = document.getElementById('row-gutter');
+    const emailColumn = document.getElementById('email-column');
+    const colGutter = document.getElementById('col-gutter');
 
-    if (!emailList || !rowGutter) {
+    if (!emailColumn || !colGutter) {
         return;
     }
 
     // Restore saved size.
-    const savedRow = localStorage.getItem(ROW_KEY);
-    if (savedRow) {
-        emailList.style.flex = `0 0 ${savedRow}px`;
+    const savedCol = localStorage.getItem(COL_KEY);
+    if (savedCol) {
+        emailColumn.style.flex = `0 0 ${savedCol}px`;
     }
 
     let dragging = false;
@@ -220,10 +249,10 @@ function initResizer() {
         });
     }
 
-    rowGutter.addEventListener('mousedown', (e) => {
+    colGutter.addEventListener('mousedown', (e) => {
         e.preventDefault();
         dragging = true;
-        document.body.style.cursor = 'row-resize';
+        document.body.style.cursor = 'col-resize';
         document.body.style.userSelect = 'none';
         // Prevent the email iframe from swallowing mouse events mid-drag.
         setIframePointerEvents(true);
@@ -232,18 +261,18 @@ function initResizer() {
     document.addEventListener('mousemove', (e) => {
         if (!dragging) return;
 
-        const listRect = emailList.getBoundingClientRect();
-        const panelH = emailList.parentElement.getBoundingClientRect().height;
-        let h = e.clientY - listRect.top;
-        h = Math.min(panelH - 150, Math.max(60, h));
-        emailList.style.flex = `0 0 ${h}px`;
+        const listRect = emailColumn.getBoundingClientRect();
+        const panelW = emailColumn.parentElement.getBoundingClientRect().width;
+        let w = e.clientX - listRect.left;
+        w = Math.min(panelW - 200, Math.max(150, w));
+        emailColumn.style.flex = `0 0 ${w}px`;
     });
 
     document.addEventListener('mouseup', () => {
         if (!dragging) return;
 
-        const h = Math.round(emailList.getBoundingClientRect().height);
-        localStorage.setItem(ROW_KEY, h);
+        const w = Math.round(emailColumn.getBoundingClientRect().width);
+        localStorage.setItem(COL_KEY, w);
 
         dragging = false;
         document.body.style.cursor = '';
