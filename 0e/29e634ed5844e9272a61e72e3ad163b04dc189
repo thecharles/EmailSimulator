@@ -1,0 +1,48 @@
+src/EmailSimulator/wwwroot/js/site.js
+  s_d05ef21e2e4421::t_118ce64cd8735e 62-71,77
+  s_d05ef21e2e4421::t_2fdbc49156d088 84
+  s_d05ef21e2e4421::t_7d40e9f91b77a7 44-49
+  s_d05ef21e2e4421::t_afc4d725565728 157,163-164
+  s_d05ef21e2e4421::t_6da5db2980b46f 36
+  s_d05ef21e2e4421::t_1002508ff518c1 220
+  s_d05ef21e2e4421::t_a9459617ca6a3d 264-265,268,274
+  s_d05ef21e2e4421::t_e413662c68de37 138,145
+  s_d05ef21e2e4421::t_544926d8ee4b5f 228,232,239-240,252,255,266-267,275
+  s_d05ef21e2e4421::t_8ff63fce85d4bc 231,234,241
+  s_d05ef21e2e4421::t_8ff869edd71c9f 102
+  s_d05ef21e2e4421::t_a065f51aafdbab 116-118
+  s_d05ef21e2e4421::t_8c0225511809fa 4-7
+  s_d05ef21e2e4421::t_c9d9e440f8cc91 40
+  s_d05ef21e2e4421::t_45974aedb52267 127-131
+  s_d05ef21e2e4421::t_a39fd957cb069a 56-61
+src/EmailSimulator/EmailSimulator.csproj
+  s_adbbfa9dbd210f::t_f2839c85eaf58d 10
+  s_adbbfa9dbd210f::t_757e170b58b9a7 4
+src/EmailSimulator/Views/Home/Index.cshtml
+  s_d05ef21e2e4421::t_d82b144f1886c2 16-28
+  s_d05ef21e2e4421::t_b25d68340cd3fe 15,29,32-35,37-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.19",
+  "base_commit_sha": "0e29e634ed5844e9272a61e72e3ad163b04dc189",
+  "prompts": {},
+  "sessions": {
+    "s_adbbfa9dbd210f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27854075-2c6d-4835-8d11-94eeda687a33",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Charles Colbek <c-ccolbek@neogov.net>"
+    },
+    "s_d05ef21e2e4421": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b9948c1-2201-481e-9449-4f30fa12d865",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Charles Colbek <c-ccolbek@neogov.net>"
+    }
+  }
+}
