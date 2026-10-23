@@ -7,7 +7,9 @@ tests an instant query API to assert on what was sent (recipients, subject,
 HTML layout).
 
 - **Base URL (default):** `http://localhost:5029`
-- **Auth:** none. Do not expose this tool publicly.
+- **Hosted (shared dev instance):** `https://simulator-email.colbek.app`, which is wiped on every
+  deploy or restart.
+- **Auth:** none. It is a developer tool, so send it test data only.
 - **Content type:** `application/json` for all `POST` bodies.
 - **Storage:** in-memory. **All data is cleared when the app restarts.**
 - **UI:** open the base URL in a browser. The email list is on top and the

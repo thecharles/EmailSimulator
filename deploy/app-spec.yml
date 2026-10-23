@@ -1,0 +1,36 @@
+# DigitalOcean App Platform spec for simulator-email.colbek.app
+# Create once with:  doctl apps create --spec deploy/app-spec.yml
+# Apply changes with: doctl apps update <app-id> --spec deploy/app-spec.yml
+name: simulator-email
+region: nyc
+domains:
+  - domain: simulator-email.colbek.app
+    type: PRIMARY
+    zone: colbek.app
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+ingress:
+  rules:
+    - component:
+        name: email-simulator
+      match:
+        path:
+          prefix: /
+services:
+  - name: email-simulator
+    github:
+      repo: thecharles/EmailSimulator
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    dockerfile_path: Dockerfile
+    http_port: 8080
+    instance_count: 1   # must stay 1: storage is in-memory, per instance
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    health_check:
+      http_path: /healthz
+    envs:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+        scope: RUN_TIME

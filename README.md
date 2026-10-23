@@ -14,7 +14,7 @@ Split out of the `TwillioSimulator` project (which now handles SMS only).
 
 ## Requirements
 
-- .NET 8.0 SDK
+- .NET 10 SDK
 - Node.js (for TailwindCSS, only if rebuilding CSS)
 
 ## Getting Started
@@ -112,3 +112,16 @@ src/EmailSimulator/
 - The UI polls every 3 seconds; a chime plays when a new email arrives
 - Email bodies render inside a sandboxed `<iframe>` (scripts disabled, styles isolated)
 - Full API contract: [docs/integration-doc.md](docs/integration-doc.md)
+
+## Deployment
+
+Deployed to DigitalOcean App Platform at **https://simulator-email.colbek.app** (app `simulator-email`,
+built from the `Dockerfile` in this repo; spec in [deploy/app-spec.yml](deploy/app-spec.yml)). Every push
+to `main` redeploys it, and because storage is in-memory, every deploy or restart wipes all emails.
+`GET /healthz` is the health check. There is no authentication: it is a developer tool, so only send it
+test data.
+
+```bash
+docker build -t email-simulator .
+docker run --rm -p 8080:8080 email-simulator   # http://localhost:8080
+```
